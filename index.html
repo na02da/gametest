@@ -3,131 +3,253 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>마이 게임 가치 진단기 (랜덤 문항)</title>
+    <title>챌린지 기획 마스터</title>
     <style>
-        :root { --primary: #4a90e2; --bg: #f0f4f8; }
-        body { font-family: 'Pretendard', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card-container { width: 90%; max-width: 500px; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
-        .progress-bar { width: 100%; height: 6px; background: #eee; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
-        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
-        .progress-text { font-size: 0.8rem; color: #888; margin-bottom: 10px; }
-        .question-text { font-size: 1.2rem; font-weight: 600; line-height: 1.5; margin-bottom: 35px; min-height: 80px; color: #333; display: flex; align-items: center; justify-content: center; }
-        .options { display: flex; flex-direction: column; gap: 10px; }
-        .opt-btn { padding: 14px; border: 1px solid #ddd; border-radius: 12px; background: white; cursor: pointer; transition: 0.2s; font-size: 1rem; }
-        .opt-btn:hover { background: #eef5ff; border-color: var(--primary); transform: translateY(-2px); }
-        #result { display: none; }
-        .value-card { background: #fff; border: 2px solid #eef5ff; padding: 18px; border-radius: 15px; margin-bottom: 12px; }
-        .value-card:first-child { border-color: var(--primary); background: #f8fbff; transform: scale(1.05); }
-        .rank-label { font-weight: bold; color: var(--primary); margin-right: 10px; font-size: 1.1rem; }
-        .value-title { font-size: 1.2rem; font-weight: bold; }
-        .restart-btn { margin-top:25px; padding:12px 25px; border:none; background:#eee; border-radius:8px; cursor:pointer; color: #666; }
+        :root {
+            --primary: #4A90E2;
+            --step-done: #4CAF50;
+            --step-active: #2196F3;
+            --step-inactive: #E0E0E0;
+            --bg: #F0F2F5;
+        }
+        body { font-family: 'Pretendard', sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        .container { width: 800px; height: 620px; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; position: relative; }
+
+        /* Step Bar */
+        .progress-bar { display: flex; justify-content: space-between; padding: 25px 80px 10px; }
+        .step { flex: 1; text-align: center; position: relative; font-size: 0.85rem; font-weight: bold; color: var(--step-inactive); }
+        .step::before { content: ""; display: block; width: 22px; height: 22px; background: var(--step-inactive); border-radius: 50%; margin: 0 auto 5px; line-height: 22px; color: white; font-size: 12px; }
+        .step.active { color: var(--step-active); }
+        .step.active::before { background: var(--step-active); }
+        .step.done { color: var(--step-done); }
+        .step.done::before { content: "✔"; background: var(--step-done); }
+
+        .content { flex: 1; padding: 10px 40px; overflow: hidden; }
+        .page { display: none; height: 100%; flex-direction: column; }
+        .page.active { display: flex; }
+        h2 { font-size: 1.4rem; margin: 0 0 10px; color: #333; }
+
+        input[type="text"], textarea { width: 100%; padding: 10px; border: 2px solid #EEE; border-radius: 10px; box-sizing: border-box; font-size: 0.95rem; margin-bottom: 8px; }
+        .example-text { font-size: 0.75rem; color: #888; margin-bottom: 5px; display: block; }
+        
+        /* 취향 선택 내부 페이지 */
+        .pref-container { background: #F9F9F9; border-radius: 15px; padding: 15px; height: 280px; display: flex; flex-direction: column; border: 1px solid #EEE; }
+        .pref-sub-page { display: none; }
+        .pref-sub-page.active { display: block; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .opt { padding: 12px; border: 2px solid #DDD; border-radius: 10px; cursor: pointer; text-align: center; font-size: 0.95rem; background: white; }
+        .opt.selected { border-color: var(--primary); background: #EBF3FF; color: var(--primary); font-weight: bold; }
+        .pref-nav { display: flex; justify-content: center; gap: 10px; margin-top: auto; }
+
+        /* 취향 키워드 타원 디자인 */
+        .tag-chip { 
+            display: inline-block; 
+            background: #EBF3FF; 
+            color: var(--primary); 
+            padding: 6px 15px; 
+            border-radius: 20px; 
+            margin: 4px; 
+            font-size: 0.85rem; 
+            font-weight: 600;
+            border: 1px solid #D0E1F9;
+        }
+
+        /* 레이아웃 분할 */
+        .split { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; height: 350px; }
+        .side-panel { background: #F4F7FF; padding: 15px; border-radius: 12px; border: 1px solid #E0E7FF; overflow-y: auto; font-size: 0.85rem; }
+
+        /* 버튼 */
+        .footer { padding: 15px 40px 25px; display: flex; gap: 10px; justify-content: center; }
+        button { padding: 10px 25px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.95rem; font-weight: bold; }
+        .btn-prev { background: #EEE; color: #666; width: 100px; }
+        .btn-next { background: var(--primary); color: white; width: 100px; }
+        .btn-submit { background: #8E44AD; color: white; width: 100%; padding: 15px; margin-top: 5px; font-size: 1.1rem; }
+
+        .ai-box { background: #FFF4E5; padding: 12px; border-radius: 10px; border-left: 5px solid #FF9800; font-size: 0.9rem; margin-bottom: 10px; }
+        label { font-size: 0.85rem; font-weight: bold; color: #555; }
     </style>
 </head>
 <body>
 
-<div class="card-container">
-    <div id="survey-step">
-        <div class="progress-text" id="progress-text">1 / 18</div>
-        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-        <p class="question-text" id="q-text">질문 내용이 여기에 나옵니다.</p>
-        <div class="options">
-            <button class="opt-btn" onclick="next(5)">매우 그렇다</button>
-            <button class="opt-btn" onclick="next(4)">그렇다</button>
-            <button class="opt-btn" onclick="next(3)">보통이다</button>
-            <button class="opt-btn" onclick="next(2)">아니다</button>
-            <button class="opt-btn" onclick="next(1)">전혀 아니다</button>
+<div class="container">
+    <div class="progress-bar">
+        <div class="step active" id="st1">탐색</div>
+        <div class="step" id="st2">취향 분석</div>
+        <div class="step" id="st3">기획&검토</div>
+        <div class="step" id="st4">완성</div>
+    </div>
+
+    <div class="content">
+        <div class="page active" id="p1">
+            <h2>👀 요즘 어떤 챌린지가 핫해?</h2>
+            <input type="text" id="favInput" placeholder="챌린지 이름을 적어줘">
+            <div class="ai-box">
+                <strong>🤖 AI 추천 질문:</strong> 사람들은 왜 이 챌린지에 열광할까요?
+            </div>
+            <textarea id="ai_q1" rows="3" placeholder="내 생각을 자유롭게 적어봐!"></textarea>
+            <button class="btn-submit" onclick="alert('제출 완료!')">제출하기</button>
+        </div>
+
+        <div class="page" id="p2">
+            <h2>🎨 나의 챌린지 취향</h2>
+            <div class="pref-container">
+                <div class="pref-sub-page active"><b>1. 참여 방식</b><div class="grid"><div class="opt" onclick="sel(this)">혼자 하는 것</div><div class="opt" onclick="sel(this)">누군가 같이 하는 것</div></div></div>
+                <div class="pref-sub-page"><b>2. 콘텐츠 스타일</b><div class="grid"><div class="opt" onclick="sel(this)">춤 / 음악</div><div class="opt" onclick="sel(this)">웃긴 상황 / 밈</div><div class="opt" onclick="sel(this)">따라하기</div><div class="opt" onclick="sel(this)">창작</div></div></div>
+                <div class="pref-sub-page"><b>3. 난이도</b><div class="grid"><div class="opt" onclick="sel(this)">완전 쉬운 것</div><div class="opt" onclick="sel(this)">적당한 도전</div><div class="opt" onclick="sel(this)">어려운 것</div></div></div>
+                <div class="pref-sub-page"><b>4. 시간</b><div class="grid"><div class="opt" onclick="sel(this)">10-30초</div><div class="opt" onclick="sel(this)">1분 내외</div><div class="opt" onclick="sel(this)">상관 없음</div></div></div>
+                <div class="pref-sub-page"><b>5. 목적</b><div class="grid"><div class="opt" onclick="sel(this)">재미 / 웃음</div><div class="opt" onclick="sel(this)">조회수</div><div class="opt" onclick="sel(this)">실력 향상</div><div class="opt" onclick="sel(this)">기록</div></div></div>
+                <div class="pref-sub-page"><b>6. 표현 스타일</b><div class="grid"><div class="opt" onclick="sel(this)">얼굴 공개 ㅇ</div><div class="opt" onclick="sel(this)">얼굴 없이</div><div class="opt" onclick="sel(this)">말하기 포함</div><div class="opt" onclick="sel(this)">몸짓 위주</div></div></div>
+                <div class="pref-sub-page"><b>7. 유행 선호도</b><div class="grid"><div class="opt" onclick="sel(this)">유행</div><div class="opt" onclick="sel(this)">나만의 스타일</div><div class="opt" onclick="sel(this)">둘 다 적당히</div></div></div>
+                
+                <div class="pref-nav">
+                    <button class="btn-prev" id="subPrevBtn" onclick="subMove(-1)" style="width:70px; padding:5px;">이전</button>
+                    <button class="btn-next" id="subNextBtn" onclick="subMove(1)" style="width:70px; padding:5px;">다음</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="p3">
+            <h2>📝 1차 챌린지 기획</h2>
+            <div class="split">
+                <div class="side-panel">
+                    <h4 style="margin:0 0 10px; color: #555;">✨ 나의 취향 키워드</h4>
+                    <div id="prefTags" style="display: flex; flex-wrap: wrap; gap: 5px;"></div>
+                </div>
+                <div style="overflow-y:auto; padding-right:5px;">
+                    <span class="example-text">예: 30초 무지개 챌린지</span><input type="text" id="plan_name" placeholder="이름">
+                    <span class="example-text">예: 1단계-도구 준비, 2단계-눈 감고 그리기</span><textarea id="plan_step" rows="2" placeholder="방법"></textarea>
+                    <span class="example-text">예: 무조건 한 손만 사용하기</span><input type="text" id="plan_rule" placeholder="규칙">
+                    <span class="example-text">예: 누가 봐도 무지개 같으면 성공!</span><input type="text" id="plan_goal" placeholder="성공/실패 기준">
+                    <span class="example-text">예: 눈 떴을 때 엉망진창인 그림이 포인트!</span><input type="text" id="plan_point" placeholder="핵심 포인트">
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="p4">
+            <h2>🤖 AI 활용 검토</h2>
+            <div class="split">
+                <div class="side-panel" id="midPlanView"></div>
+                <div>
+                    <div class="ai-box" style="background:#E3F2FD; border-color:#2196F3;">
+                        <strong>🤖 AI에게 질문하기:</strong><br>
+                        - 재미 없는 부분? / 배경음악 추천? / 바이럴 문구?
+                    </div>
+                    <textarea id="ai_q2" rows="5" placeholder="질문을 입력하고 답변을 받아보세요!"></textarea>
+                    <button class="btn-submit" onclick="alert('제출 완료!')">질문 전송 (제출)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="p5">
+            <h2>📋 기획안 정리</h2>
+            <div style="overflow-y:auto;">
+                <label>이름</label><input type="text" id="f_name">
+                <label>방법</label><textarea id="f_method" rows="2"></textarea>
+                <label>규칙</label><input type="text" id="f_rule">
+                <label>성공 기준</label><input type="text" id="f_goal">
+                <label>핵심 포인트</label><input type="text" id="f_point">
+            </div>
+        </div>
+
+        <div class="page" id="p6" style="text-align:center;">
+            <h1 style="font-size:3.5rem; margin:10px 0;">🎬</h1>
+            <h2 style="color:var(--step-done);">제작 시작!</h2>
+            <div class="side-panel" id="finalSummary" style="text-align:left; max-height:220px; margin-top:10px;"></div>
+            <p style="font-size:0.9rem; margin-top:10px;">기획한 내용을 바탕으로 촬영을 시작해보세요!</p>
         </div>
     </div>
 
-    <div id="result">
-        <h2 style="color: var(--primary); margin-bottom: 25px;">나의 핵심 가치 TOP 3</h2>
-        <div id="result-list"></div>
-        <button class="restart-btn" onclick="location.reload()">다시 테스트하기</button>
+    <div class="footer" id="mainFooter">
+        <button class="btn-prev" onclick="move(-1)">이전</button>
+        <button class="btn-next" id="mainNextBtn" onclick="move(1)">다음</button>
     </div>
 </div>
 
 <script>
-    // 원본 문항 데이터
-    let questions = [
-        { cat: "성취와 승리", text: "상대방을 이기거나 어려운 스테이지를 깼을 때 가장 큰 희열을 느끼나요?" },
-        { cat: "성취와 승리", text: "게임을 할 때 내 이름이 랭킹(순위표)에 올라가는 것이 매우 중요한가요?" },
-        { cat: "관계와 소통", text: "혼자 하는 게임보다 친구들과 소통하며 함께 즐기는 게임이 더 좋은가요?" },
-        { cat: "관계와 소통", text: "게임을 잘하는 것보다 친구들과 웃고 떠들며 협동하는 과정이 더 즐거운가요?" },
-        { cat: "휴식과 해소", text: "공부나 일상에서 받은 스트레스를 풀기 위한 방법으로 게임을 선택하나요?" },
-        { cat: "휴식과 해소", text: "게임을 하는 동안에는 현실의 고민이나 걱정이 잠시 사라진다고 느끼나요?" },
-        { cat: "탐험과 호기심", text: "맵의 구석구석을 돌아다니며 새로운 장소나 아이템을 발견하는 걸 좋아하나요?" },
-        { cat: "탐험과 호기심", text: "게임 속 숨겨진 이야기나 세계관을 스스로 알아가는 것이 흥미로운가요?" },
-        { cat: "자기 표현", text: "캐릭터의 옷이나 외형을 나만의 스타일로 꾸미는 데 정성을 들이나요?" },
-        { cat: "자기 표현", text: "남들과 똑같은 모습보다 나만의 개성을 드러내는 공간을 갖길 원하나요?" },
-        { cat: "몰입과 집중", text: "주변 소리가 들리지 않을 정도로 목표에 푹 빠져드는 경험을 즐기나요?" },
-        { cat: "몰입과 집중", text: "아무 생각 없이 게임의 반복적인 동작에 집중하는 시간 자체가 편안한가요?" },
-        { cat: "전략과 유희", text: "단순히 운에 맡기기보다 내 아이디어와 전략으로 문제를 해결하고 싶나요?" },
-        { cat: "전략과 유희", text: "복잡한 상황을 분석하고 승리하기 위한 계획을 세우는 과정이 재미있나요?" },
-        { cat: "역할과 책임", text: "팀에서 내가 맡은 역할(도움 주기 등)을 완수해 인정받고 싶나요?" },
-        { cat: "역할과 책임", text: "나의 도움으로 우리 팀이 위기를 넘겼을 때 큰 존재감을 느끼나요?" },
-        { cat: "수집과 완성", text: "게임 내 아이템이나 도감을 하나씩 채워나가는 과정에서 만족감을 느끼나요?" },
-        { cat: "수집과 완성", text: "희귀한 수집품을 모아 정리된 모습을 볼 때 뿌듯함을 느끼나요?" }
-    ];
+    let curr = 1;
+    let subCurr = 1;
 
-    // 질문 무작위 섞기 함수
-    function shuffle(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
-    }
-
-    shuffle(questions); // 시작 시 질문 섞기
-
-    let currentIdx = 0;
-    let categoryScores = {};
-
-    function updateCard() {
-        const q = questions[currentIdx];
-        document.getElementById('progress-text').innerText = `${currentIdx + 1} / ${questions.length}`;
-        document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
-        document.getElementById('q-text').innerText = q.text;
-    }
-
-    function next(score) {
-        const cat = questions[currentIdx].cat;
-        categoryScores[cat] = (categoryScores[cat] || 0) + score;
-        
-        if (currentIdx < questions.length - 1) {
-            currentIdx++;
-            updateCard();
+    // 초기 메인 '다음' 버튼 상태 (취향 페이지 진입 시 숨김 처리 예정)
+    function updateMainNextButton() {
+        const btn = document.getElementById('mainNextBtn');
+        if (curr === 2) {
+            btn.style.display = 'none'; // 취향 페이지에서는 내부 '완료' 전까지 숨김
         } else {
-            showResult();
+            btn.style.display = 'inline-block';
         }
     }
 
-    function showResult() {
-        document.getElementById('survey-step').style.display = 'none';
-        const resultArea = document.getElementById('result');
-        const listArea = document.getElementById('result-list');
-        resultArea.style.display = 'block';
+    function move(step) {
+        if (curr + step < 1 || curr + step > 6) return;
+        
+        // 데이터 연동
+        if (curr === 2 && step === 1) {
+            const tags = Array.from(document.querySelectorAll('.opt.selected')).map(o => o.innerText);
+            document.getElementById('prefTags').innerHTML = tags.map(t => `<span class="tag-chip">${t}</span>`).join('');
+        }
+        if (curr === 3 && step === 1) {
+            document.getElementById('midPlanView').innerHTML = `
+                <b>[1차 기획안]</b><br><br>
+                📌 <b>이름:</b> ${document.getElementById('plan_name').value}<br>
+                📌 <b>방법:</b> ${document.getElementById('plan_step').value}<br>
+                📌 <b>핵심:</b> ${document.getElementById('plan_point').value}
+            `;
+        }
+        if (curr === 4 && step === 1) {
+            document.getElementById('f_name').value = document.getElementById('plan_name').value;
+            document.getElementById('f_method').value = document.getElementById('plan_step').value;
+            document.getElementById('f_rule').value = document.getElementById('plan_rule').value;
+            document.getElementById('f_goal').value = document.getElementById('plan_goal').value;
+            document.getElementById('f_point').value = document.getElementById('plan_point').value;
+        }
+        if (curr === 5 && step === 1) {
+            document.getElementById('finalSummary').innerHTML = `
+                <b>[나의 최종 기획안]</b><br>
+                🔹 <b>이름:</b> ${document.getElementById('f_name').value}<br>
+                🔹 <b>방법:</b> ${document.getElementById('f_method').value}<br>
+                🔹 <b>성공:</b> ${document.getElementById('f_goal').value}<br>
+                🔹 <b>핵심:</b> ${document.getElementById('f_point').value}
+            `;
+        }
 
-        let finalScores = Object.keys(categoryScores).map(key => ({
-            title: key,
-            score: categoryScores[key]
-        }));
-
-        // 점수순 정렬 (동점 시 랜덤)
-        finalScores.sort((a, b) => {
-            if (b.score !== a.score) return b.score - a.score;
-            return Math.random() - 0.5;
+        curr += step;
+        document.querySelectorAll('.page').forEach((p, i) => p.classList.toggle('active', i + 1 === curr));
+        
+        let s = 1;
+        if(curr === 1) s=1; else if(curr === 2) s=2; else if(curr <= 4) s=3; else s=4;
+        document.querySelectorAll('.step').forEach((st, i) => {
+            st.classList.toggle('active', i+1 === s);
+            st.classList.toggle('done', i+1 < s);
         });
 
-        for (let i = 0; i < 3; i++) {
-            const card = document.createElement('div');
-            card.className = 'value-card';
-            card.innerHTML = `<span class="rank-label">${i+1}위</span> <span class="value-title">${finalScores[i].title}</span>`;
-            listArea.appendChild(card);
+        updateMainNextButton();
+        document.getElementById('mainFooter').style.display = curr >= 6 ? 'none' : 'flex';
+        document.getElementById('mainNextBtn').innerText = curr === 5 ? '완료' : '다음';
+    }
+
+    function subMove(step) {
+        if (subCurr + step < 1 || subCurr + step > 7) return;
+        subCurr += step;
+        document.querySelectorAll('.pref-sub-page').forEach((p, i) => p.classList.toggle('active', i + 1 === subCurr));
+        
+        const subNext = document.getElementById('subNextBtn');
+        if (subCurr === 7) {
+            subNext.innerText = '완료';
+            subNext.onclick = function() {
+                alert('취향 테스트가 완료되었습니다! [다음] 버튼을 눌러주세요.');
+                document.getElementById('mainNextBtn').style.display = 'inline-block';
+            };
+        } else {
+            subNext.innerText = '다음';
+            subNext.onclick = function() { subMove(1); };
         }
     }
 
-    updateCard();
+    function sel(el) { el.classList.toggle('selected'); }
+    
+    // 초기 로딩 시 세팅
+    updateMainNextButton();
 </script>
-
 </body>
 </html>
